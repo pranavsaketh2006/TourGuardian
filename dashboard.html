@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TourGuard Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#071018;--bg2:#0d1724;--panel:#111c2b;--panel2:#152233;--border:rgba(255,255,255,.08);
+  --text:#e3ecff;--muted:#8b9ab7;--accent:#3d7fff;--accent2:#6ba3ff;--green:#19d97a;--amber:#f4a527;--red:#f04f4f;
+  --sans:'Outfit',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);background:radial-gradient(circle at top left,#15315f 0,transparent 32%),radial-gradient(circle at bottom right,#0b4a4a 0,transparent 24%),var(--bg);color:var(--text)}
+.shell{max-width:1180px;margin:0 auto;padding:28px 18px 40px}
+.topbar,.panel,.hero-card,.stat{background:rgba(17,28,43,.9);border:1px solid var(--border);backdrop-filter:blur(14px)}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:18px;margin-bottom:18px}
+.brand h1{margin:0;font-size:26px;letter-spacing:-.04em}.brand p{margin:4px 0 0;color:var(--muted);font-size:12px;font-family:var(--mono)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{border:none;border-radius:12px;padding:12px 16px;font:600 14px var(--sans);cursor:pointer}
+.primary{background:linear-gradient(135deg,var(--accent),#255cd9);color:#fff}
+.ghost{background:rgba(255,255,255,.04);color:var(--text);border:1px solid var(--border)}
+.danger{background:linear-gradient(135deg,#c0392b,#e74c3c);color:#fff}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-bottom:18px}
+.hero-card{padding:22px;border-radius:22px}
+.eyebrow{font:600 11px var(--mono);letter-spacing:.12em;color:var(--accent2);text-transform:uppercase}
+.hero h2{margin:10px 0 8px;font-size:34px;line-height:1.02;letter-spacing:-.05em}
+.hero p{margin:0;color:var(--muted);line-height:1.6}
+.status-badge{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.05);font:700 12px var(--mono);text-transform:uppercase}
+.dot{width:9px;height:9px;border-radius:50%}
+.safe{background:var(--green)}.warning{background:var(--amber)}.danger-dot{background:var(--red)}
+.meta{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
+.meta .item,.panel{padding:18px;border-radius:18px}
+.meta .label{font:500 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.meta .value{margin-top:6px;font-size:16px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.stat{padding:18px;border-radius:18px}
+.stat .k{font:500 11px var(--mono);text-transform:uppercase;color:var(--muted)}
+.stat .v{margin-top:10px;font-size:28px;font-weight:800;letter-spacing:-.05em}
+.stat .s{margin-top:6px;font-size:12px;color:var(--muted)}
+.content{display:grid;grid-template-columns:1.2fr .8fr;gap:18px;margin-top:18px}
+.panel h3{margin:0 0 14px;font-size:18px}
+.log{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.log:last-child{border-bottom:none;padding-bottom:0}
+.log strong{display:block;font-size:14px}
+.log span{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.mini{color:var(--muted);font:500 11px var(--mono)}
+.msg{margin-top:12px;padding:11px 13px;border-radius:12px;font:500 12px var(--mono);display:none}
+.msg.info{background:rgba(61,127,255,.1);border:1px solid rgba(61,127,255,.22);color:var(--accent2)}
+.msg.error{background:rgba(240,79,79,.12);border:1px solid rgba(240,79,79,.22);color:#ff9c9c}
+.msg.success{background:rgba(25,217,122,.12);border:1px solid rgba(25,217,122,.22);color:#86efac}
+a{color:var(--accent2)}
+@media (max-width: 920px){
+  .hero,.content,.grid{grid-template-columns:1fr}
+  .topbar{align-items:flex-start;flex-direction:column;gap:14px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <h1>TourGuard Dashboard</h1>
+      <p>Live traveler status, panic controls, and location sync</p>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="refreshBtn">Refresh</button>
+      <button class="ghost" id="syncBtn">Update Location</button>
+      <button class="danger" id="panicBtn">Trigger SOS</button>
+      <button class="primary" id="signoutBtn">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-card">
+      <div class="eyebrow">Traveler Overview</div>
+      <h2 id="welcome">Loading your profile...</h2>
+      <p id="summary">Checking your session and pulling your latest safety state.</p>
+      <div class="status-badge" id="statusBadge"><span class="dot safe" id="statusDot"></span><span id="statusText">connecting</span></div>
+      <div class="meta">
+        <div class="item">
+          <div class="label">Email</div>
+          <div class="value" id="userEmail">-</div>
+        </div>
+        <div class="item">
+          <div class="label">Phone</div>
+          <div class="value" id="userPhone">-</div>
+        </div>
+        <div class="item">
+          <div class="label">Emergency Contact</div>
+          <div class="value" id="emergencyEmail">-</div>
+        </div>
+        <div class="item">
+          <div class="label">Member Since</div>
+          <div class="value" id="joinedAt">-</div>
+        </div>
+      </div>
+      <div class="msg info" id="heroMsg"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Live Coordinates</h3>
+      <div class="mini">Latitude</div>
+      <div class="value" id="latVal" style="font-size:26px;font-weight:800;margin:4px 0 12px">0.000000</div>
+      <div class="mini">Longitude</div>
+      <div class="value" id="lonVal" style="font-size:26px;font-weight:800;margin:4px 0 12px">0.000000</div>
+      <div class="mini">Maps Link</div>
+      <div style="margin-top:8px"><a id="mapsLink" href="https://www.google.com/maps" target="_blank" rel="noreferrer">Open current location</a></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="stat">
+      <div class="k">Status</div>
+      <div class="v" id="statusCard">-</div>
+      <div class="s">Safe, warning, or danger based on movement and zones</div>
+    </div>
+    <div class="stat">
+      <div class="k">Panic</div>
+      <div class="v" id="panicCard">No</div>
+      <div class="s">SOS alert state for this account</div>
+    </div>
+    <div class="stat">
+      <div class="k">Session</div>
+      <div class="v" id="onlineCard">Offline</div>
+      <div class="s">Whether the backend currently marks you online</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="panel">
+      <h3>Actions</h3>
+      <p style="margin:0 0 14px;color:var(--muted);line-height:1.6">Use browser geolocation to sync your latest position. If the browser blocks location access, you can still stay signed in, but status automation will be limited.</p>
+      <div class="actions">
+        <button class="primary" id="geoBtn">Use My Current Location</button>
+        <button class="ghost" id="clearPanicBtn">Clear Panic</button>
+      </div>
+      <div class="msg info" id="actionMsg"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Recent Events</h3>
+      <div id="events">
+        <div class="mini">No events yet for this session.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('tg_token');
+if(!token){ window.location.href = '/'; }
+
+const state = { user: null, events: [] };
+
+function authHeaders(){
+  return { 'Content-Type':'application/json', 'X-Auth-Token': token };
+}
+
+function showMessage(id, type, text){
+  const el = document.getElementById(id);
+  el.className = 'msg ' + type;
+  el.textContent = text;
+  el.style.display = 'block';
+}
+
+function setStatus(status){
+  const dot = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  dot.className = 'dot ' + (status === 'danger' ? 'danger-dot' : status === 'warning' ? 'warning' : 'safe');
+  text.textContent = status || 'unknown';
+  document.getElementById('statusCard').textContent = (status || '-').toUpperCase();
+}
+
+function renderEvents(){
+  const wrap = document.getElementById('events');
+  if(!state.events.length){
+    wrap.innerHTML = '<div class="mini">Location and panic events will appear here.</div>';
+    return;
+  }
+  wrap.innerHTML = state.events.map(evt => `
+    <div class="log">
+      <div>
+        <strong>${evt.title}</strong>
+        <span>${evt.detail}</span>
+      </div>
+      <div class="mini">${evt.time}</div>
+    </div>
+  `).join('');
+}
+
+function addEvent(title, detail){
+  state.events.unshift({ title, detail, time: new Date().toLocaleTimeString() });
+  state.events = state.events.slice(0, 6);
+  renderEvents();
+}
+
+function renderUser(user){
+  state.user = user;
+  document.getElementById('welcome').textContent = `Hello, ${user.name}`;
+  document.getElementById('summary').textContent = user.panic
+    ? 'An SOS alert is active. Clear it once the incident is resolved.'
+    : 'Your dashboard is connected. Keep location sync on for better safety monitoring.';
+  document.getElementById('userEmail').textContent = user.email || '-';
+  document.getElementById('userPhone').textContent = user.phone || '-';
+  document.getElementById('emergencyEmail').textContent = user.emergency_email || '-';
+  document.getElementById('joinedAt').textContent = user.joined || '-';
+  document.getElementById('latVal').textContent = Number(user.lat || 0).toFixed(6);
+  document.getElementById('lonVal').textContent = Number(user.lon || 0).toFixed(6);
+  document.getElementById('mapsLink').href = `https://www.google.com/maps?q=${user.lat || 0},${user.lon || 0}`;
+  document.getElementById('panicCard').textContent = user.panic ? 'Yes' : 'No';
+  document.getElementById('onlineCard').textContent = user.online ? 'Online' : 'Offline';
+  setStatus(user.status);
+}
+
+async function fetchMe(){
+  const res = await fetch('/auth/me', { headers: { 'X-Auth-Token': token } });
+  if(res.status === 401){
+    localStorage.removeItem('tg_token');
+    localStorage.removeItem('tg_user');
+    window.location.href = '/';
+    return;
+  }
+  const data = await res.json();
+  renderUser(data);
+}
+
+async function postJson(url, body){
+  const res = await fetch(url, { method:'POST', headers:authHeaders(), body:JSON.stringify(body || {}) });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function updateLocationFromCoords(lat, lon){
+  const data = await postJson('/user/location', { lat, lon });
+  await fetchMe();
+  addEvent('Location updated', `${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)} -> ${data.status}`);
+  showMessage('actionMsg', 'success', 'Location updated successfully.');
+}
+
+function syncBrowserLocation(){
+  showMessage('actionMsg', 'info', 'Requesting browser location permission...');
+  if(!navigator.geolocation){
+    showMessage('actionMsg', 'error', 'This browser does not support geolocation.');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => updateLocationFromCoords(pos.coords.latitude, pos.coords.longitude).catch(err => {
+      showMessage('actionMsg', 'error', err.message);
+    }),
+    err => {
+      showMessage('actionMsg', 'error', err.message || 'Unable to fetch your location.');
+    },
+    { enableHighAccuracy:true, timeout:10000, maximumAge:0 }
+  );
+}
+
+async function triggerPanic(){
+  try{
+    await postJson('/user/panic', {});
+    await fetchMe();
+    addEvent('SOS triggered', 'Emergency notifications were sent by the backend.');
+    showMessage('heroMsg', 'error', 'SOS alert sent. Operator and contacts have been notified.');
+  }catch(err){
+    showMessage('heroMsg', 'error', err.message);
+  }
+}
+
+async function clearPanic(){
+  try{
+    await postJson('/user/panic-clear', {});
+    await fetchMe();
+    addEvent('Panic cleared', 'The active SOS state was reset.');
+    showMessage('actionMsg', 'success', 'Panic status cleared.');
+  }catch(err){
+    showMessage('actionMsg', 'error', err.message);
+  }
+}
+
+async function signOut(){
+  try{ await postJson('/auth/signout', {}); } catch(err){}
+  localStorage.removeItem('tg_token');
+  localStorage.removeItem('tg_user');
+  window.location.href = '/';
+}
+
+document.getElementById('refreshBtn').addEventListener('click', fetchMe);
+document.getElementById('syncBtn').addEventListener('click', syncBrowserLocation);
+document.getElementById('geoBtn').addEventListener('click', syncBrowserLocation);
+document.getElementById('panicBtn').addEventListener('click', triggerPanic);
+document.getElementById('clearPanicBtn').addEventListener('click', clearPanic);
+document.getElementById('signoutBtn').addEventListener('click', signOut);
+
+fetchMe().catch(err => {
+  showMessage('heroMsg', 'error', err.message || 'Unable to load dashboard.');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TourGuard Operator</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#09070d;--panel:#17121f;--panel2:#1f182a;--border:rgba(255,255,255,.08);--text:#f2ecff;--muted:#a79abf;
+  --accent:#ff7b3d;--accent2:#ffb17c;--red:#ff5f6d;--green:#34d399;--amber:#fbbf24;--sans:'Outfit',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--text);background:
+radial-gradient(circle at top right,rgba(255,123,61,.15),transparent 25%),
+radial-gradient(circle at bottom left,rgba(255,95,109,.15),transparent 20%),var(--bg)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 18px 40px}
+.card,.stat,.toolbar{background:rgba(23,18,31,.92);border:1px solid var(--border);backdrop-filter:blur(12px)}
+.toolbar{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-radius:20px;margin-bottom:18px}
+.title h1{margin:0;font-size:28px;letter-spacing:-.04em}
+.title p{margin:4px 0 0;color:var(--muted);font:500 12px var(--mono)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button{border:none;border-radius:12px;padding:12px 16px;font:700 14px var(--sans);cursor:pointer}
+.primary{background:linear-gradient(135deg,var(--accent),#ff5d3d);color:#fff}
+.ghost{background:rgba(255,255,255,.04);color:var(--text);border:1px solid var(--border)}
+.danger{background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:18px}
+.card{padding:20px;border-radius:22px}
+.card h2,.card h3{margin:0 0 14px}
+.field{margin-bottom:14px}
+.field label{display:block;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.field input{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:13px 14px;color:var(--text);font:500 14px var(--sans)}
+.msg{margin-top:12px;padding:11px 13px;border-radius:12px;font:500 12px var(--mono);display:none}
+.info{background:rgba(255,177,124,.08);border:1px solid rgba(255,177,124,.18);color:var(--accent2)}
+.error{background:rgba(255,95,109,.1);border:1px solid rgba(255,95,109,.2);color:#ffb4bc}
+.success{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.2);color:#a7f3d0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.stat{padding:16px;border-radius:18px}
+.stat .k{font:500 11px var(--mono);text-transform:uppercase;color:var(--muted)}
+.stat .v{margin-top:8px;font-size:28px;font-weight:800;letter-spacing:-.05em}
+.panel-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}
+th{color:var(--muted);font:500 11px var(--mono);text-transform:uppercase}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:999px;font:700 11px var(--mono);text-transform:uppercase;background:rgba(255,255,255,.05)}
+.dot{width:8px;height:8px;border-radius:50%}
+.safe{background:var(--green)}.warning{background:var(--amber)}.danger-dot{background:var(--red)}
+.log{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.log:last-child{border-bottom:none;padding-bottom:0}
+.log strong{display:block}
+.log span{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.mini-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mini-actions button{padding:9px 12px;font-size:12px}
+@media (max-width: 1020px){
+  .layout,.panel-grid,.stats{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar">
+    <div class="title">
+      <h1>Operator Command Panel</h1>
+      <p>Monitor users, clear panic states, and review incident activity</p>
+    </div>
+    <div class="btns">
+      <button class="ghost" id="refreshBtn">Refresh</button>
+      <button class="primary" id="logoutBtn">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h2>Operator Login</h2>
+      <div class="field">
+        <label>Email</label>
+        <input id="opEmail" type="email" placeholder="operator@example.com">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="opPassword" type="password" placeholder="Password">
+      </div>
+      <button class="primary" id="loginBtn" style="width:100%">Access Panel</button>
+      <div class="msg info" id="loginMsg"></div>
+    </div>
+
+    <div>
+      <div class="stats">
+        <div class="stat"><div class="k">Total Users</div><div class="v" id="statTotal">0</div></div>
+        <div class="stat"><div class="k">Danger / Panic</div><div class="v" id="statDanger">0</div></div>
+        <div class="stat"><div class="k">Incident Logs</div><div class="v" id="statLogs">0</div></div>
+      </div>
+
+      <div class="panel-grid">
+        <div class="card">
+          <h3>Users</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Contact</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody">
+              <tr><td colspan="4" style="color:var(--muted)">Sign in as operator to load users.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Recent Logs</h3>
+          <div id="logsList" style="max-height:520px;overflow:auto">
+            <div style="color:var(--muted)">No logs loaded yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const tokenKey = 'tg_operator_token';
+
+function getToken(){
+  return localStorage.getItem(tokenKey);
+}
+
+function showMessage(id, type, text){
+  const el = document.getElementById(id);
+  el.className = 'msg ' + type;
+  el.textContent = text;
+  el.style.display = 'block';
+}
+
+async function fetchJson(url, options = {}){
+  const headers = options.headers || {};
+  const token = getToken();
+  if(token) headers['X-Auth-Token'] = token;
+  if(options.body) headers['Content-Type'] = 'application/json';
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+function badge(status, panic){
+  const cls = status === 'danger' ? 'danger-dot' : status === 'warning' ? 'warning' : 'safe';
+  const label = panic ? 'panic' : status;
+  return `<span class="badge"><span class="dot ${cls}"></span>${label}</span>`;
+}
+
+function renderStats(stats){
+  document.getElementById('statTotal').textContent = stats.total || 0;
+  document.getElementById('statDanger').textContent = `${stats.danger || 0} / ${stats.panic || 0}`;
+  document.getElementById('statLogs').textContent = stats.logs || 0;
+}
+
+function renderUsers(users){
+  const tbody = document.getElementById('usersBody');
+  if(!users.length){
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">No users registered yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = users.map(user => `
+    <tr>
+      <td>
+        <strong>${user.name}</strong><br>
+        <span style="color:var(--muted);font-size:12px">${user.email}</span>
+      </td>
+      <td>${badge(user.status, user.panic)}</td>
+      <td>${user.phone || '-'}<br><span style="color:var(--muted);font-size:12px">${user.lat.toFixed(4)}, ${user.lon.toFixed(4)}</span></td>
+      <td>
+        <div class="mini-actions">
+          <button class="ghost" onclick="openMap('${user.lat}','${user.lon}')">Map</button>
+          <button class="ghost" onclick="clearPanic('${user.email}')">Clear</button>
+          <button class="danger" onclick="removeUser('${user.email}')">Remove</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderLogs(logs){
+  const wrap = document.getElementById('logsList');
+  if(!logs.length){
+    wrap.innerHTML = '<div style="color:var(--muted)">No incident logs yet.</div>';
+    return;
+  }
+  wrap.innerHTML = logs.map(log => `
+    <div class="log">
+      <strong>${log.incident} - ${log.user_name}</strong>
+      <span>${log.detail || 'No details'} | ${log.time}</span>
+      <span>Notify: ${log.notified}</span>
+    </div>
+  `).join('');
+}
+
+async function loadPanel(){
+  try{
+    const [stats, users, logs] = await Promise.all([
+      fetchJson('/operator/stats'),
+      fetchJson('/operator/users'),
+      fetchJson('/operator/logs')
+    ]);
+    renderStats(stats);
+    renderUsers(users);
+    renderLogs(logs);
+    showMessage('loginMsg', 'success', 'Operator session active.');
+  }catch(err){
+    renderUsers([]);
+    renderLogs([]);
+    showMessage('loginMsg', 'error', err.message);
+  }
+}
+
+async function login(){
+  const email = document.getElementById('opEmail').value.trim();
+  const password = document.getElementById('opPassword').value;
+  try{
+    const data = await fetchJson('/operator/login', { method:'POST', body:JSON.stringify({ email, password }) });
+    localStorage.setItem(tokenKey, data.token);
+    showMessage('loginMsg', 'success', 'Login successful. Loading operator data...');
+    await loadPanel();
+  }catch(err){
+    showMessage('loginMsg', 'error', err.message);
+  }
+}
+
+async function clearPanic(email){
+  try{
+    await fetchJson('/operator/clear-panic', { method:'POST', body:JSON.stringify({ email }) });
+    await loadPanel();
+  }catch(err){
+    showMessage('loginMsg', 'error', err.message);
+  }
+}
+
+async function removeUser(email){
+  try{
+    await fetchJson('/operator/remove-user', { method:'POST', body:JSON.stringify({ email }) });
+    await loadPanel();
+  }catch(err){
+    showMessage('loginMsg', 'error', err.message);
+  }
+}
+
+function openMap(lat, lon){
+  window.open(`https://www.google.com/maps?q=${lat},${lon}`, '_blank', 'noopener');
+}
+
+function logout(){
+  localStorage.removeItem(tokenKey);
+  showMessage('loginMsg', 'info', 'Operator token cleared.');
+}
+
+document.getElementById('loginBtn').addEventListener('click', login);
+document.getElementById('refreshBtn').addEventListener('click', loadPanel);
+document.getElementById('logoutBtn').addEventListener('click', logout);
+
+if(getToken()){
+  loadPanel();
+}
+</script>
+</body>
+</html>

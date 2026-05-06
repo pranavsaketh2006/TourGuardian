@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TourGuard — Sign In / Sign Up</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06080e;--bg2:#0d1018;--surface:#141820;--surface2:#1a2030;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --text:#dce4f5;--muted:#5a6382;--muted2:#8090b0;
+  --accent:#3d7fff;--accent2:#6ba3ff;
+  --green:#18d97a;--red:#f04f4f;--amber:#f4a527;
+  --mono:'JetBrains Mono',monospace;--sans:'Outfit',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+
+/* ── Background ── */
+.bg-layer{position:fixed;inset:0;overflow:hidden;z-index:0}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.18}
+.bg-orb.a{width:600px;height:600px;background:#1a3a7a;top:-200px;left:-100px}
+.bg-orb.b{width:400px;height:400px;background:#0d2d5e;bottom:-100px;right:-100px}
+.bg-orb.c{width:300px;height:300px;background:#0a4040;top:40%;left:40%}
+.bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 30%,transparent 100%)}
+
+/* ── Layout ── */
+.page{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 16px}
+
+/* ── Brand ── */
+.brand{text-align:center;margin-bottom:40px;animation:fade-up .6s ease both}
+.brand-icon{width:64px;height:64px;background:linear-gradient(135deg,#1a3a7a,#3d7fff);border-radius:18px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 40px rgba(61,127,255,.3),0 0 80px rgba(61,127,255,.1)}
+.brand-name{font-size:32px;font-weight:900;letter-spacing:-0.04em;color:#fff}
+.brand-name span{color:var(--accent2)}
+.brand-tag{font-size:11px;font-family:var(--mono);color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:6px}
+
+/* ── Card ── */
+.auth-card{background:var(--bg2);border:1px solid var(--border);border-radius:20px;width:100%;max-width:440px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.5);animation:fade-up .6s .1s ease both;opacity:0}
+.card-tabs{display:flex;border-bottom:1px solid var(--border)}
+.tab-btn{flex:1;padding:16px;font-size:13px;font-weight:600;font-family:var(--sans);cursor:pointer;background:none;border:none;color:var(--muted2);transition:all .2s;position:relative}
+.tab-btn.active{color:var(--accent2);background:rgba(61,127,255,.06)}
+.tab-btn.active::after{content:'';position:absolute;bottom:0;left:20%;right:20%;height:2px;background:var(--accent);border-radius:2px 2px 0 0}
+.card-body{padding:32px}
+
+/* ── Steps ── */
+.step{display:none}
+.step.active{display:block}
+.step-title{font-size:20px;font-weight:800;letter-spacing:-0.03em;margin-bottom:6px}
+.step-sub{font-size:13px;color:var(--muted2);margin-bottom:26px;line-height:1.5}
+
+/* ── Form ── */
+.fg{margin-bottom:18px}
+label{display:block;font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.09em;text-transform:uppercase;margin-bottom:8px}
+.input-row{position:relative}
+input{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border2);border-radius:10px;padding:13px 16px;font-size:14px;color:var(--text);font-family:var(--sans);outline:none;transition:all .18s}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,127,255,.12);background:rgba(61,127,255,.04)}
+input::placeholder{color:var(--muted)}
+input.valid{border-color:rgba(24,217,122,.4)}
+input.invalid{border-color:rgba(240,79,79,.4)}
+.input-check{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none}
+
+/* ── OTP input ── */
+.otp-row{display:flex;gap:10px}
+.otp-row input{flex:1;text-align:center;font-size:22px;font-weight:700;font-family:var(--mono);padding:14px 8px;letter-spacing:.1em}
+
+/* ── Resend ── */
+.resend-row{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.resend-btn{background:none;border:none;color:var(--accent2);font-size:12px;font-family:var(--mono);cursor:pointer;padding:0;transition:opacity .15s}
+.resend-btn:hover{opacity:.8}
+.resend-btn:disabled{color:var(--muted);cursor:default}
+.countdown{font-size:11px;font-family:var(--mono);color:var(--muted)}
+
+/* ── Primary button ── */
+.btn-primary{width:100%;background:linear-gradient(135deg,#3d7fff,#2563d9);border:none;color:white;padding:14px;border-radius:11px;font-size:14px;font-weight:700;font-family:var(--sans);cursor:pointer;transition:all .2s;box-shadow:0 4px 24px rgba(61,127,255,.3);margin-top:8px;letter-spacing:.01em}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 32px rgba(61,127,255,.4)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ── Messages ── */
+.msg{font-size:12px;padding:11px 14px;border-radius:8px;font-family:var(--mono);margin-top:14px;display:none;line-height:1.5}
+.msg.error{background:rgba(240,79,79,.1);color:var(--red);border:1px solid rgba(240,79,79,.2)}
+.msg.success{background:rgba(24,217,122,.08);color:var(--green);border:1px solid rgba(24,217,122,.2)}
+.msg.info{background:rgba(61,127,255,.08);color:var(--accent2);border:1px solid rgba(61,127,255,.2)}
+
+/* ── Operator link ── */
+.op-link{margin-top:24px;text-align:center;font-size:12px;color:var(--muted)}
+.op-link a{color:var(--muted2);text-decoration:none;font-family:var(--mono);transition:color .15s}
+.op-link a:hover{color:var(--accent2)}
+
+/* ── Footer ── */
+.page-footer{margin-top:32px;text-align:center;font-size:11px;color:var(--muted);font-family:var(--mono);animation:fade-up .6s .2s ease both;opacity:0}
+
+/* ── Progress dots ── */
+.progress{display:flex;gap:8px;justify-content:center;margin-bottom:24px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--surface2);transition:all .3s}
+.dot.done{background:var(--green)}
+.dot.active{background:var(--accent);width:24px;border-radius:4px}
+
+@keyframes fade-up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+</style>
+</head>
+<body>
+
+<div class="bg-layer">
+  <div class="bg-orb a"></div>
+  <div class="bg-orb b"></div>
+  <div class="bg-orb c"></div>
+  <div class="bg-grid"></div>
+</div>
+
+<div class="page">
+  <div class="brand">
+    <div class="brand-icon">🛡️</div>
+    <div class="brand-name">Tour<span>Guard</span></div>
+    <div class="brand-tag">Safety & SOS Platform</div>
+  </div>
+
+  <div class="auth-card">
+    <div class="card-tabs">
+      <button class="tab-btn active" id="tab-signin" onclick="switchTab('signin')">Sign In</button>
+      <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+    </div>
+
+    <div class="card-body">
+
+      <!-- ═══ SIGN IN ═══ -->
+      <div id="signin-panel">
+        <!-- Step 1: Email -->
+        <div class="step active" id="si-step1">
+          <div class="step-title">Welcome back</div>
+          <div class="step-sub">Enter your email to receive a sign-in code.</div>
+          <div class="fg">
+            <label>Email Address</label>
+            <div class="input-row">
+              <input type="text" id="si-email" placeholder="you@example.com" oninput="validateEmailInput('si-email','si-email-check')">
+              <span class="input-check" id="si-email-check"></span>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="sendSignInOTP()">Send OTP →</button>
+          <div class="msg" id="si-msg1"></div>
+        </div>
+
+        <!-- Step 2: OTP -->
+        <div class="step" id="si-step2">
+          <div class="progress"><div class="dot done"></div><div class="dot active"></div></div>
+          <div class="step-title">Enter your code</div>
+          <div class="step-sub" id="si-otp-sub">We sent a 6-digit code to your email.</div>
+          <div class="fg">
+            <label>6-Digit OTP</label>
+            <input type="text" id="si-otp" placeholder="000000" maxlength="6" style="text-align:center;font-size:28px;font-weight:800;font-family:var(--mono);letter-spacing:.15em" oninput="this.value=this.value.replace(/\D/g,'')">
+          </div>
+          <div class="resend-row">
+            <button class="resend-btn" id="si-resend" onclick="resendOTP('signin')" disabled>Resend OTP</button>
+            <span class="countdown" id="si-countdown">Resend in 60s</span>
+          </div>
+          <button class="btn-primary" onclick="verifySignIn()">Verify & Sign In →</button>
+          <div class="msg" id="si-msg2"></div>
+        </div>
+      </div>
+
+      <!-- ═══ SIGN UP ═══ -->
+      <div id="signup-panel" style="display:none">
+        <!-- Step 1: Details -->
+        <div class="step active" id="su-step1">
+          <div class="step-title">Create account</div>
+          <div class="step-sub">Join TourGuard to access safety monitoring and SOS alerts.</div>
+          <div class="fg">
+            <label>Full Name</label>
+            <input type="text" id="su-name" placeholder="Arjun Mehta">
+          </div>
+          <div class="fg">
+            <label>Email Address</label>
+            <div class="input-row">
+              <input type="text" id="su-email" placeholder="you@example.com" oninput="validateEmailInput('su-email','su-email-check')">
+              <span class="input-check" id="su-email-check"></span>
+            </div>
+          </div>
+          <div class="fg">
+            <label>Phone Number</label>
+            <input type="text" id="su-phone" placeholder="+91 98765 43210">
+          </div>
+          <div class="fg">
+            <label>Emergency Contact Email</label>
+            <div class="input-row">
+              <input type="text" id="su-emergency-email" placeholder="family@example.com" oninput="validateEmailInput('su-emergency-email','su-emergency-check')">
+              <span class="input-check" id="su-emergency-check"></span>
+            </div>
+            <div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--muted)">📧 This person will be alerted if you trigger an SOS panic.</div>
+          </div>
+          <button class="btn-primary" onclick="sendSignUpOTP()">Send Verification OTP →</button>
+          <div class="msg" id="su-msg1"></div>
+        </div>
+
+        <!-- Step 2: OTP verify -->
+        <div class="step" id="su-step2">
+          <div class="progress"><div class="dot done"></div><div class="dot active"></div></div>
+          <div class="step-title">Verify your email</div>
+          <div class="step-sub" id="su-otp-sub">Enter the 6-digit code we sent to confirm your email.</div>
+          <div class="fg">
+            <label>6-Digit OTP</label>
+            <input type="text" id="su-otp" placeholder="000000" maxlength="6" style="text-align:center;font-size:28px;font-weight:800;font-family:var(--mono);letter-spacing:.15em" oninput="this.value=this.value.replace(/\D/g,'')">
+          </div>
+          <div class="resend-row">
+            <button class="resend-btn" id="su-resend" onclick="resendOTP('signup')" disabled>Resend OTP</button>
+            <span class="countdown" id="su-countdown">Resend in 60s</span>
+          </div>
+          <button class="btn-primary" onclick="verifySignUp()">Complete Registration →</button>
+          <div class="msg" id="su-msg2"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="op-link">
+    <a href="/operator">Operator Panel →</a>
+  </div>
+
+  <div class="page-footer">
+    © 2025 TourGuard Safety Platform · Secure · Real-time · Protected
+  </div>
+</div>
+
+<script>
+const EMAIL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/;
+const BLOCKED  = ['example.com','test.com','localhost','mailinator.com','guerrillamail.com','trashmail.com','yopmail.com'];
+function isValidEmail(e){
+  if(!e||!EMAIL_RE.test(e)) return false;
+  const d=e.split('@')[1].toLowerCase();
+  return !BLOCKED.includes(d)&&d.includes('.');
+}
+function validateEmailInput(inputId, checkId){
+  const v = document.getElementById(inputId).value.trim();
+  const el = document.getElementById(checkId);
+  if(!v){el.textContent='';document.getElementById(inputId).className='';return;}
+  if(isValidEmail(v)){el.textContent='✅';document.getElementById(inputId).classList.add('valid');document.getElementById(inputId).classList.remove('invalid');}
+  else{el.textContent='❌';document.getElementById(inputId).classList.add('invalid');document.getElementById(inputId).classList.remove('valid');}
+}
+
+// ── Tabs ──
+function switchTab(tab){
+  document.getElementById('tab-signin').classList.toggle('active', tab==='signin');
+  document.getElementById('tab-signup').classList.toggle('active', tab==='signup');
+  document.getElementById('signin-panel').style.display = tab==='signin'?'block':'none';
+  document.getElementById('signup-panel').style.display = tab==='signup'?'block':'none';
+}
+
+// ── Messages ──
+function showMsg(id, type, text){
+  const el=document.getElementById(id);
+  el.className='msg '+type; el.textContent=text; el.style.display='block';
+  if(type==='success') setTimeout(()=>el.style.display='none',4000);
+}
+function setLoading(btn, loading){
+  btn.disabled=loading;
+  btn.innerHTML=loading?'<span class="spinner"></span>Processing...':btn.dataset.text||(btn.textContent);
+  if(!loading&&btn.dataset.text) btn.textContent=btn.dataset.text;
+}
+
+// ── Countdown timer ──
+let countdownTimers={};
+function startCountdown(countdownId, resendId, seconds=60){
+  clearInterval(countdownTimers[countdownId]);
+  const cd=document.getElementById(countdownId);
+  const rb=document.getElementById(resendId);
+  rb.disabled=true;
+  let left=seconds;
+  cd.textContent=`Resend in ${left}s`;
+  countdownTimers[countdownId]=setInterval(()=>{
+    left--;
+    if(left<=0){
+      clearInterval(countdownTimers[countdownId]);
+      cd.textContent='';
+      rb.disabled=false;
+    } else {
+      cd.textContent=`Resend in ${left}s`;
+    }
+  },1000);
+}
+
+// ── Sign In ──
+async function sendSignInOTP(){
+  const email=document.getElementById('si-email').value.trim().toLowerCase();
+  if(!isValidEmail(email)){showMsg('si-msg1','error','Please enter a valid email address.');return;}
+  const btn=event.target; btn.dataset.text='Send OTP →'; setLoading(btn,true);
+  try{
+    const r=await fetch('/auth/send-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,purpose:'signin'})});
+    const d=await r.json();
+    if(d.success){
+      document.getElementById('si-otp-sub').textContent=`We sent a 6-digit code to ${email}`;
+      document.getElementById('si-step1').classList.remove('active');
+      document.getElementById('si-step2').classList.add('active');
+      startCountdown('si-countdown','si-resend');
+    } else showMsg('si-msg1','error',d.error||'Failed to send OTP');
+  }catch(e){showMsg('si-msg1','error','Network error. Is the server running?');}
+  setLoading(btn,false);
+}
+
+async function resendOTP(mode){
+  const email = mode==='signin'
+    ? document.getElementById('si-email').value.trim().toLowerCase()
+    : document.getElementById('su-email').value.trim().toLowerCase();
+  const purpose = mode==='signin'?'signin':'signup';
+  await fetch('/auth/send-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,purpose})});
+  if(mode==='signin') startCountdown('si-countdown','si-resend');
+  else startCountdown('su-countdown','su-resend');
+}
+
+async function verifySignIn(){
+  const email = document.getElementById('si-email').value.trim().toLowerCase();
+  const otp   = document.getElementById('si-otp').value.trim();
+  if(otp.length!==6){showMsg('si-msg2','error','Please enter the 6-digit OTP.');return;}
+  const btn=event.target; btn.dataset.text='Verify & Sign In →'; setLoading(btn,true);
+  try{
+    const r=await fetch('/auth/signin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,otp})});
+    const d=await r.json();
+    if(d.success){
+      localStorage.setItem('tg_token',d.token);
+      localStorage.setItem('tg_user',JSON.stringify(d.user));
+      showMsg('si-msg2','success','✅ Signed in! Redirecting...');
+      setTimeout(()=>window.location.href='/dashboard',800);
+    } else showMsg('si-msg2','error',d.error||'Verification failed');
+  }catch(e){showMsg('si-msg2','error','Network error.');}
+  setLoading(btn,false);
+}
+
+// ── Sign Up ──
+async function sendSignUpOTP(){
+  const name  = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim().toLowerCase();
+  const phone = document.getElementById('su-phone').value.trim();
+  const emergencyEmail = document.getElementById('su-emergency-email').value.trim().toLowerCase();
+  if(!name)                        {showMsg('su-msg1','error','Please enter your full name.');return;}
+  if(!isValidEmail(email))         {showMsg('su-msg1','error','Please enter a valid email address.');return;}
+  if(!phone)                       {showMsg('su-msg1','error','Please enter your phone number.');return;}
+  if(!isValidEmail(emergencyEmail)){showMsg('su-msg1','error','Please enter a valid emergency contact email.');return;}
+  if(emergencyEmail===email)       {showMsg('su-msg1','error','Emergency email must be different from your own email.');return;}
+  const btn=event.target; btn.dataset.text='Send Verification OTP →'; setLoading(btn,true);
+  try{
+    const r=await fetch('/auth/send-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,purpose:'signup'})});
+    const d=await r.json();
+    if(d.success){
+      document.getElementById('su-otp-sub').textContent=`Enter the code sent to ${email}`;
+      document.getElementById('su-step1').classList.remove('active');
+      document.getElementById('su-step2').classList.add('active');
+      startCountdown('su-countdown','su-resend');
+    } else showMsg('su-msg1','error',d.error||'Failed to send OTP');
+  }catch(e){showMsg('su-msg1','error','Network error. Is the server running?');}
+  setLoading(btn,false);
+}
+
+async function verifySignUp(){
+  const name  = document.getElementById('su-name').value.trim();
+  const email = document.getElementById('su-email').value.trim().toLowerCase();
+  const phone = document.getElementById('su-phone').value.trim();
+  const otp   = document.getElementById('su-otp').value.trim();
+  const emergencyEmail = document.getElementById('su-emergency-email').value.trim().toLowerCase();
+  if(otp.length!==6){showMsg('su-msg2','error','Please enter the 6-digit OTP.');return;}
+  const btn=event.target; btn.dataset.text='Complete Registration →'; setLoading(btn,true);
+  try{
+    const r=await fetch('/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,phone,otp,emergency_email:emergencyEmail})});
+    const d=await r.json();
+    if(d.success){
+      localStorage.setItem('tg_token',d.token);
+      localStorage.setItem('tg_user',JSON.stringify(d.user));
+      showMsg('su-msg2','success','✅ Account created! Redirecting...');
+      setTimeout(()=>window.location.href='/dashboard',800);
+    } else showMsg('su-msg2','error',d.error||'Registration failed');
+  }catch(e){showMsg('su-msg2','error','Network error.');}
+  setLoading(btn,false);
+}
+
+// ── Auto-redirect if already logged in ──
+const tok=localStorage.getItem('tg_token');
+if(tok) window.location.href='/dashboard';
+</script>
+</body>
+</html>
